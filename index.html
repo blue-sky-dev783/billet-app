@@ -27,7 +27,7 @@
       display: block;
     }
 
-    /* ===== 表紙画面（下部のペンギンが隠れない上部配置レイアウト） ===== */
+    /* ===== 表紙画面（携帯・デフォルトは従来の画像、ワイド画面は新画像） ===== */
     #cover-screen.active {
       display: flex;
       flex-direction: column;
@@ -47,6 +47,20 @@
       background-position: center bottom;
       background-repeat: no-repeat;
       padding: 1rem 0.9rem;
+    }
+
+    @media (min-width: 769px) {
+      #cover-screen.active {
+        background-image: linear-gradient(
+                            to bottom,
+                            rgba(15, 25, 35, 0.58) 0%,
+                            rgba(15, 25, 35, 0.22) 38%,
+                            rgba(15, 25, 35, 0.0) 60%,
+                            rgba(15, 25, 35, 0.12) 100%
+                          ),
+                          url('IMG_8b01f5e2-4be6-4879-a7f5-1e859f080a9d.jpg');
+        background-position: center center;
+      }
     }
 
     .cover-header {
@@ -567,7 +581,7 @@
       <div class="card">
         <div class="section-title">
           <span>測定・ロット情報</span>
-          <span class="section-note">平均値(x̄)・σは実測寸法から自動計算</span>
+          <span class="section-note">平均値(x̄)・σは予定寸法と実測寸法の差から自動計算</span>
         </div>
         <div class="meta-grid">
           <div class="form-group">
@@ -624,11 +638,11 @@
           </div>
           <div class="form-group">
             <label for="mean-x">平均値（x̄）</label>
-            <input type="text" id="mean-x" readonly placeholder="自動計算">
+            <input type="text" id="mean-x" readonly placeholder="差の平均（自動）">
           </div>
           <div class="form-group">
             <label for="sigma-val">σ（標準偏差）</label>
-            <input type="text" id="sigma-val" readonly placeholder="自動計算">
+            <input type="text" id="sigma-val" readonly placeholder="差のσ（自動）">
           </div>
           <div class="form-group span-2">
             <label for="remarks">備考</label>
@@ -1079,7 +1093,7 @@
 
     function recalcAll() {
       const rowInfoList = getEffectivePlanRows();
-      const actuals = [];
+      const diffs = [];
 
       rowInfoList.forEach(({ tr, effectivePlan }) => {
         const actualVal = parseFloat(tr.querySelector('.actual-len').value);
@@ -1087,13 +1101,10 @@
 
         diffCell.classList.remove('diff-plus', 'diff-minus');
 
-        if (!isNaN(actualVal)) {
-          actuals.push(actualVal);
-        }
-
         if (!isNaN(effectivePlan) && !isNaN(actualVal)) {
           const diff = actualVal - effectivePlan;
           const rounded = Math.round(diff * 1000) / 1000;
+          diffs.push(rounded);
           diffCell.textContent = (rounded > 0 ? '+' : '') + rounded;
           if (rounded > 0) diffCell.classList.add('diff-plus');
           if (rounded < 0) diffCell.classList.add('diff-minus');
@@ -1105,18 +1116,19 @@
       const meanInput = document.getElementById('mean-x');
       const sigmaInput = document.getElementById('sigma-val');
 
-      if (actuals.length === 0) {
+      if (diffs.length === 0) {
         meanInput.value = '';
         sigmaInput.value = '';
         return;
       }
 
-      const sum = actuals.reduce((acc, v) => acc + v, 0);
-      const mean = sum / actuals.length;
-      const variance = actuals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / actuals.length;
+      const sum = diffs.reduce((acc, v) => acc + v, 0);
+      const mean = sum / diffs.length;
+      const variance = diffs.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / diffs.length;
       const sigma = Math.sqrt(variance);
 
-      meanInput.value = (Math.round(mean * 1000) / 1000).toString();
+      const roundedMean = Math.round(mean * 1000) / 1000;
+      meanInput.value = (roundedMean > 0 ? '+' : '') + roundedMean.toString();
       sigmaInput.value = (Math.round(sigma * 1000) / 1000).toString();
     }
 
